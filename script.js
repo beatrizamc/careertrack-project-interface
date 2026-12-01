@@ -617,6 +617,7 @@ function configurarFormularios() {
       feedbackContato.style.display = 'none';
     }, 4500);
   });
+}
 
 const SENHA_MINIMA = 6;
 const VALIDADE_CODIGO_MS = 10 * 60 * 1000;
@@ -807,5 +808,4 @@ function configurarRecuperacaoSenha() {
     voltarAoLogin(email);
     alert('Senha redefinida com sucesso! Faça login com a nova senha.');
   });
-}
 }
