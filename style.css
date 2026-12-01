@@ -1022,6 +1022,79 @@ a:hover {
   font-size: 0.82rem;
   color: #c4b5fd;
 }
+  
+.btn-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--cor-primaria);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.btn-link:hover {
+  color: var(--cor-primaria-hover);
+}
+
+.btn-link-direita {
+  display: block;
+  margin: -0.25rem 0 1.25rem auto;
+}
+
+.recuperar-titulo {
+  font-size: 1.2rem;
+  color: var(--cor-texto);
+  margin-bottom: 0.35rem;
+}
+
+.recuperar-descricao {
+  font-size: 0.88rem;
+  color: var(--cor-texto-suave);
+  margin-bottom: 1.25rem;
+}
+
+.recuperar-feedback {
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--raio-borda);
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.recuperar-feedback.erro {
+  background-color: var(--status-negada-bg);
+  color: var(--status-negada-texto);
+}
+
+.recuperar-feedback.sucesso {
+  background-color: var(--status-aprovada-bg);
+  color: var(--status-aprovada-texto);
+}
+
+.recuperar-codigo-aviso {
+  background-color: var(--status-convocado-bg);
+  color: var(--status-convocado-texto);
+  border-radius: var(--raio-borda);
+  padding: 0.9rem 1rem;
+  font-size: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.recuperar-codigo-aviso strong {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 1.6rem;
+  letter-spacing: 0.35rem;
+}
+
+.recuperar-links {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1rem;
+}
 
 @media (max-width: 768px) {
   .cabecalho-conteudo {

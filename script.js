@@ -106,6 +106,7 @@ function configurarLogin() {
   const btnSemCadastro1 = document.getElementById('btn-entrar-sem-cadastro');
   const btnSemCadastro2 = document.getElementById('btn-entrar-sem-cadastro-2');
   const linkSair = document.getElementById('link-sair');
+  configurarRecuperacaoSenha();
 
   if (abaEntrar && abaCadastrar) {
     abaEntrar.addEventListener('click', () => {
@@ -124,22 +125,39 @@ function configurarLogin() {
   }
 
   if (formLoginAutenticacao) {
-    formLoginAutenticacao.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const email = document.getElementById('acesso-email').value.trim();
-      const senha = document.getElementById('acesso-senha').value.trim();
+    formLoginAutenticacao.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('acesso-email').value.trim();
+  const senha = document.getElementById('acesso-senha').value.trim();
 
-      if (!email || !senha) {
-        alert('Por favor, preencha todos os campos para entrar.');
-        return;
-      }
+  if (!email || !senha) {
+    alert('Por favor, preencha todos os campos para entrar.');
+    return;
+  }
 
-      liberarAcessoSite(email);
-    });
+  const usuario = obterUsuarioSalvo();
+
+  if (!usuario || usuario.email.toLowerCase() !== email.toLowerCase()) {
+    alert('Nenhuma conta encontrada com esse e-mail. Crie um cadastro ou entre sem cadastro.');
+    return;
+  }
+
+  if (!usuario.senhaHash) {
+    alert('Essa conta ainda não tem senha definida. Clique em "Esqueci minha senha" para criar uma.');
+    return;
+  }
+
+  if (await gerarHash(senha) !== usuario.senhaHash) {
+    alert('E-mail ou senha incorretos.');
+    return;
+  }
+
+  liberarAcessoSite(usuario.nome);
+});
   }
 
   if (formPrimeiroCadastro) {
-    formPrimeiroCadastro.addEventListener('submit', (e) => {
+    formPrimeiroCadastro.addEventListener('submit', async (e) => {
       e.preventDefault();
       const nome = document.getElementById('cad-nome').value.trim();
       const email = document.getElementById('cad-email').value.trim();
@@ -152,12 +170,18 @@ function configurarLogin() {
         return;
       }
 
-      const usuario = {
-        nome: nome,
-        email: email,
-        idade: idade,
-        curso: curso
-      };
+      if (senha.length < SENHA_MINIMA) {
+  alert(`A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`);
+  return;
+}
+
+const usuario = {
+  nome: nome,
+  email: email,
+  idade: idade,
+  curso: curso,
+  senhaHash: await gerarHash(senha)
+};
 
       localStorage.setItem('jobmatch_usuario_perfil', JSON.stringify(usuario));
       preencherCamposCandidatura(usuario);
@@ -206,6 +230,7 @@ function fazerLogout() {
   const formCadastro = document.getElementById('form-primeiro-cadastro');
   if (formLogin) formLogin.reset();
   if (formCadastro) formCadastro.reset();
+  if (typeof cancelarRecuperacaoSenha === 'function') cancelarRecuperacaoSenha();
 
   window.scrollTo(0, 0);
 }
@@ -592,4 +617,195 @@ function configurarFormularios() {
       feedbackContato.style.display = 'none';
     }, 4500);
   });
+
+const SENHA_MINIMA = 6;
+const VALIDADE_CODIGO_MS = 10 * 60 * 1000;
+const MAX_TENTATIVAS_CODIGO = 5;
+
+let recuperacaoAtual = null;
+let cancelarRecuperacaoSenha = null;
+
+function obterUsuarioSalvo() {
+  try {
+    return JSON.parse(localStorage.getItem('jobmatch_usuario_perfil'));
+  } catch (e) {
+    return null;
+  }
+}
+
+async function gerarHash(texto) {
+  if (window.crypto && window.crypto.subtle) {
+    const dados = new TextEncoder().encode(texto);
+    const buffer = await window.crypto.subtle.digest('SHA-256', dados);
+    return Array.from(new Uint8Array(buffer))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  return btoa(unescape(encodeURIComponent(texto)));
+}
+
+function gerarCodigoRecuperacao() {
+  const aleatorio = window.crypto.getRandomValues(new Uint32Array(1))[0] % 900000;
+  return String(100000 + aleatorio);
+}
+
+function configurarRecuperacaoSenha() {
+  const btnEsqueci = document.getElementById('btn-esqueci-senha');
+  const btnVoltar = document.getElementById('btn-voltar-login');
+  const btnReenviar = document.getElementById('btn-reenviar-codigo');
+
+  const abas = document.getElementById('login-abas');
+  const abaEntrar = document.getElementById('aba-login-entrar');
+  const painelEntrar = document.getElementById('painel-login-entrar');
+  const painelCadastrar = document.getElementById('painel-login-cadastrar');
+  const painelRecuperar = document.getElementById('painel-login-recuperar');
+
+  const formEmail = document.getElementById('form-recuperar-email');
+  const formNovaSenha = document.getElementById('form-recuperar-nova-senha');
+  const descricao = document.getElementById('recuperar-descricao');
+  const feedback = document.getElementById('recuperar-feedback');
+
+  if (!btnEsqueci || !painelRecuperar) return;
+
+  function mostrarFeedback(texto, tipo) {
+    if (!texto) {
+      feedback.hidden = true;
+      feedback.textContent = '';
+      return;
+    }
+    feedback.textContent = texto;
+    feedback.className = `recuperar-feedback ${tipo}`;
+    feedback.hidden = false;
+  }
+
+  function irParaEtapa(etapa) {
+    const etapaEmail = etapa === 1;
+    formEmail.hidden = !etapaEmail;
+    formNovaSenha.hidden = etapaEmail;
+    descricao.textContent = etapaEmail
+      ? 'Informe o e-mail do seu cadastro para receber um código de verificação.'
+      : 'Digite o código recebido e escolha uma nova senha.';
+  }
+
+  function gerarEExibirCodigo(email) {
+    recuperacaoAtual = {
+      email: email,
+      codigo: gerarCodigoRecuperacao(),
+      expiraEm: Date.now() + VALIDADE_CODIGO_MS,
+      tentativas: 0
+    };
+    document.getElementById('recuperar-codigo-destino').textContent = email;
+    document.getElementById('recuperar-codigo-valor').textContent = recuperacaoAtual.codigo;
+  }
+
+  function abrirRecuperacao() {
+    const emailDigitado = document.getElementById('acesso-email').value.trim();
+
+    painelEntrar.classList.remove('ativo');
+    painelCadastrar.classList.remove('ativo');
+    painelRecuperar.classList.add('ativo');
+    abas.style.display = 'none';
+
+    irParaEtapa(1);
+    mostrarFeedback('');
+    if (emailDigitado) document.getElementById('recuperar-email').value = emailDigitado;
+    document.getElementById('recuperar-email').focus();
+  }
+
+  function voltarAoLogin(emailParaPreencher) {
+    recuperacaoAtual = null;
+    formEmail.reset();
+    formNovaSenha.reset();
+    mostrarFeedback('');
+
+    painelRecuperar.classList.remove('ativo');
+    abas.style.display = '';
+    abaEntrar.click();
+
+    if (emailParaPreencher) {
+      document.getElementById('acesso-email').value = emailParaPreencher;
+      document.getElementById('acesso-senha').focus();
+    }
+  }
+
+  cancelarRecuperacaoSenha = () => voltarAoLogin();
+
+  btnEsqueci.addEventListener('click', abrirRecuperacao);
+  btnVoltar.addEventListener('click', () => voltarAoLogin());
+  formEmail.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = document.getElementById('recuperar-email').value.trim();
+    const usuario = obterUsuarioSalvo();
+
+    if (!usuario || usuario.email.toLowerCase() !== email.toLowerCase()) {
+      mostrarFeedback('Nenhuma conta encontrada com esse e-mail.', 'erro');
+      return;
+    }
+
+    gerarEExibirCodigo(usuario.email);
+    mostrarFeedback('');
+    irParaEtapa(2);
+    document.getElementById('recuperar-codigo').focus();
+  });
+
+  btnReenviar.addEventListener('click', () => {
+    if (!recuperacaoAtual) return;
+    gerarEExibirCodigo(recuperacaoAtual.email);
+    document.getElementById('recuperar-codigo').value = '';
+    mostrarFeedback('Novo código gerado. O código anterior não vale mais.', 'sucesso');
+  });
+
+  formNovaSenha.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    if (!recuperacaoAtual) {
+      voltarAoLogin();
+      return;
+    }
+
+    const codigo = document.getElementById('recuperar-codigo').value.trim();
+    const novaSenha = document.getElementById('recuperar-nova-senha').value;
+    const confirmar = document.getElementById('recuperar-confirmar-senha').value;
+
+    if (Date.now() > recuperacaoAtual.expiraEm) {
+      mostrarFeedback('O código expirou. Clique em "Reenviar código".', 'erro');
+      return;
+    }
+
+    if (recuperacaoAtual.tentativas >= MAX_TENTATIVAS_CODIGO) {
+      mostrarFeedback('Muitas tentativas incorretas. Clique em "Reenviar código".', 'erro');
+      return;
+    }
+
+    if (codigo !== recuperacaoAtual.codigo) {
+      recuperacaoAtual.tentativas++;
+      const restantes = MAX_TENTATIVAS_CODIGO - recuperacaoAtual.tentativas;
+      mostrarFeedback(`Código incorreto. Tentativas restantes: ${restantes}.`, 'erro');
+      return;
+    }
+
+    if (novaSenha.length < SENHA_MINIMA) {
+      mostrarFeedback(`A nova senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`, 'erro');
+      return;
+    }
+
+    if (novaSenha !== confirmar) {
+      mostrarFeedback('As senhas não coincidem.', 'erro');
+      return;
+    }
+
+    const usuario = obterUsuarioSalvo();
+    if (!usuario || usuario.email.toLowerCase() !== recuperacaoAtual.email.toLowerCase()) {
+      mostrarFeedback('Conta não encontrada. Tente novamente.', 'erro');
+      return;
+    }
+
+    usuario.senhaHash = await gerarHash(novaSenha);
+    localStorage.setItem('jobmatch_usuario_perfil', JSON.stringify(usuario));
+
+    const email = usuario.email;
+    voltarAoLogin(email);
+    alert('Senha redefinida com sucesso! Faça login com a nova senha.');
+  });
+}
 }

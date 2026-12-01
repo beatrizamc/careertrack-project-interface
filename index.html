@@ -34,7 +34,7 @@
         </div>
       </div>
 
-      <div class="login-abas">
+      <div class="login-abas" id="login-abas">
         <button type="button" class="login-aba-btn ativo" id="aba-login-entrar">Entrar</button>
         <button type="button" class="login-aba-btn" id="aba-login-cadastrar">Criar Cadastro</button>
       </div>
@@ -50,7 +50,7 @@
             <label for="acesso-senha">Senha:</label>
             <input type="password" id="acesso-senha" required placeholder="Digite sua senha">
           </div>
-
+          <button type="button" class="btn-link btn-link-direita" id="btn-esqueci-senha">Esqueci minha senha</button>
           <button type="submit" class="btn btn-primario btn-bloco">Acessar Portal</button>
         </form>
 
@@ -99,6 +99,53 @@
 
         <button type="button" id="btn-entrar-sem-cadastro-2" class="btn btn-secundario btn-bloco">Entrar sem cadastro</button>
       </div>
+
+      <div id="painel-login-recuperar" class="login-painel">
+  <h2 class="recuperar-titulo">Recuperar senha</h2>
+  <p class="recuperar-descricao" id="recuperar-descricao">Informe o e-mail do seu cadastro para receber um código de verificação.</p>
+
+  <p id="recuperar-feedback" class="recuperar-feedback" role="alert" hidden></p>
+
+  <form id="form-recuperar-email">
+    <div class="campo-formulario">
+      <label for="recuperar-email">E-mail cadastrado:</label>
+      <input type="email" id="recuperar-email" required placeholder="Ex: usuario@gmail.com">
+    </div>
+    <button type="submit" class="btn btn-primario btn-bloco">Enviar código</button>
+  </form>
+
+  <form id="form-recuperar-nova-senha" hidden>
+    <div class="recuperar-codigo-aviso" id="recuperar-codigo-aviso">
+      Simulação de e-mail enviado para <span id="recuperar-codigo-destino"></span>. Seu código de verificação (válido por 10 minutos):
+      <strong id="recuperar-codigo-valor"></strong>
+    </div>
+
+    <div class="campo-formulario">
+      <label for="recuperar-codigo">Código de verificação:</label>
+      <input type="text" id="recuperar-codigo" required inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="6 dígitos">
+    </div>
+
+    <div class="campo-formulario">
+      <label for="recuperar-nova-senha">Nova senha:</label>
+      <input type="password" id="recuperar-nova-senha" required minlength="6" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+    </div>
+
+    <div class="campo-formulario">
+      <label for="recuperar-confirmar-senha">Confirmar nova senha:</label>
+      <input type="password" id="recuperar-confirmar-senha" required minlength="6" autocomplete="new-password" placeholder="Repita a nova senha">
+    </div>
+
+    <button type="submit" class="btn btn-primario btn-bloco">Redefinir senha</button>
+
+    <div class="recuperar-links">
+      <button type="button" class="btn-link" id="btn-reenviar-codigo">Reenviar código</button>
+    </div>
+  </form>
+
+  <div class="recuperar-links">
+    <button type="button" class="btn-link" id="btn-voltar-login">&larr; Voltar ao login</button>
+  </div>
+</div>
     </div>
   </div>
 
